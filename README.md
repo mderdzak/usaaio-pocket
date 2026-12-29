@@ -62,6 +62,6 @@ Needs Node 22 or newer. To use another Supabase project while developing, copy `
 | `npm run layout` | Checks that every question fits on a 390 and 360 pixel wide phone |
 | `npm run shots` | Screenshots of every screen in light and dark, saved in `screenshots/` |
 
-`test:supabase`, `test:e2e` and `shots` need a Supabase to test against. By default that is a local one: `npx supabase start` with Docker. To test your own project instead, set `SUPABASE_TEST_URL` and `SUPABASE_TEST_KEY` (the publishable key). The tests make accounts and delete them again. The browser commands also need Playwright (`npm install --no-save playwright && npx playwright install chromium`).
+`test:supabase`, `test:e2e` and `shots` need a Supabase to test against. By default that is a local one: `npx supabase start` with Docker. To test your own project instead, set `SUPABASE_TEST_URL` and `SUPABASE_TEST_KEY` (the publishable key), and `E2E_SITE` to run the browser checks on the published app. The tests make accounts and delete them again. The browser commands also need Playwright (`npm install --no-save playwright && npx playwright install chromium`).
 
 How it fits together: every answer is an event with its own id, saved on the phone first and sent to Supabase later. Merging two phones is just the union of their events, so nothing is lost or counted twice. Levels, streaks and reviews are always worked out from the events (`src/core/derive.ts`). `src/core/rng.ts` must never change, because it decides the numbers in every Daily Set.

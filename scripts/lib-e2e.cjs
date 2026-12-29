@@ -7,6 +7,7 @@ function supabase() {
 }
 async function serve(port) {
   const dir = path.join(root, 'node_modules/.e2e-' + port), { url, key } = supabase()
+  if (process.env.E2E_SITE) return { site: process.env.E2E_SITE, url, key, stop: () => {} } // test a published site
   execSync(`npx vite build --outDir ${dir} --emptyOutDir`, { cwd: root, env: { ...process.env, VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key }, stdio: ['ignore', 'ignore', 'inherit'] })
   const p = spawn('npx', ['vite', 'preview', '--outDir', dir, '--port', String(port), '--strictPort', '--host', '127.0.0.1'], { cwd: root, stdio: 'ignore', detached: true })
   const site = `http://127.0.0.1:${port}${BASE}`
