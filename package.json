@@ -1,0 +1,39 @@
+{
+  "name": "usaaio-pocket",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node scripts/check-secrets.mjs",
+    "preview": "vite preview --port 4173",
+    "test": "vitest run --project unit",
+    "test:supabase": "vitest run --project supabase",
+    "test:e2e": "node scripts/e2e.cjs",
+    "icons": "node scripts/make-icons.cjs",
+    "freeze": "FREEZE=1 vitest run --project unit daily",
+    "shots": "node scripts/shots.cjs",
+    "layout": "node scripts/layout.cjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "katex": "^0.19.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/katex": "^0.16.8",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "fake-indexeddb": "^6.2.9",
+    "supabase": "^3.8.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2",
+    "workbox-build": "^7.4.1",
+    "workbox-window": "^7.4.1"
+  }
+}
