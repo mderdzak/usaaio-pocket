@@ -1,6 +1,6 @@
 // Screenshots of every screen in light and dark at 390 x 844, plus a check for anything cut off. Run: npm run shots
 const { chromium, serve, phone, layout, root } = require('./lib-e2e.cjs'); const path = require('path'); const fs = require('fs')
-const out = path.join(root, 'screenshots'); fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true })
+const out = path.join(root, 'screenshots/phone'); fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true })
 const NOW = new Date(2027, 0, 14, 18, 20)
 ;(async () => {
   const s = await serve(4181), vite = await require('vite').createServer({ root, server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })

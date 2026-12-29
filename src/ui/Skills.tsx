@@ -85,7 +85,7 @@ function LevelChart({ pts }: { pts: { day: string; score: number }[] }) {
         {sel === null && <text x={X(n) + 9} y={Y(pts[n].score) + 4} className="end">{pts[n].score}</text>}
         <text x={L} y={H - 5}>{prettyDay(pts[0].day)}</text><text x={W - R} y={H - 5} textAnchor="end">{prettyDay(pts[n].day)}</text>
       </svg>
-      <figcaption className="small muted">{sel === null ? 'Level after each answer. Touch the line for details.' : `Answer ${at + 1}, ${prettyDay(pts[at].day)}: level ${pts[at].score}`}</figcaption>
+      <figcaption className="small muted">{sel === null ? 'Level after each answer. Touch or point at the line for details.' : `Answer ${at + 1}, ${prettyDay(pts[at].day)}: level ${pts[at].score}`}</figcaption>
     </figure>
   )
 }

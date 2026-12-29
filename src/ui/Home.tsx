@@ -34,7 +34,7 @@ export function Home() {
       </section>
       {yest && (yest.status === 'missed' || yest.status === 'started') && <button className="link left" onClick={() => go('daily/' + y)}>{yest.status === 'started' ? "Finish yesterday's set" : "Do yesterday's set"}</button>}
 
-      {s && s.i < s.slots.length && <section className="card"><div className="between"><div><h2>Session in progress</h2><p className="muted small">{s.label}, {s.length ? `question ${s.i + 1} of ${s.src === 'mixed' ? s.slots.length : s.length}` : plural(s.results.length, 'answer')}</p></div></div><div className="row"><button className="btn" onClick={() => endOpen(store)}>End it</button><button className="btn primary" onClick={() => go('practice')}>Resume</button></div></section>}
+      {s && s.i < s.slots.length && <section className="card wide"><div className="between"><div><h2>Session in progress</h2><p className="muted small">{s.label}, {s.length ? `question ${s.i + 1} of ${s.src === 'mixed' ? s.slots.length : s.length}` : plural(s.results.length, 'answer')}</p></div></div><div className="row"><button className="btn" onClick={() => endOpen(store)}>End it</button><button className="btn primary" onClick={() => go('practice')}>Resume</button></div></section>}
 
       <section className="card">
         <div className="between"><h2>Quick mixed session</h2><span className="muted small">{a.due ? `${plural(a.due, 'review')} due` : 'No reviews due'}</span></div>
@@ -42,7 +42,7 @@ export function Home() {
         {plan.opened.length ? <button className="btn primary big" onClick={() => startMixed(a, len)}>Start</button>
           : <p>Your first topic, {nextTopic!.name}, opens on Day {plan.dayOf(nextTopic!.id)} ({prettyDay(plan.dateOf(nextTopic!.id))}). Until then you can open any topic below.</p>}
       </section>
-      <section aria-label="Extra practice"><h2 className="outside">Extra practice</h2><div className="row three">{SECTIONS.map(z => <button key={z.id} className="btn tall" onClick={() => go('sections/' + z.id)}><Icon n={z.id === 'math' ? 'sigma' : z.id === 'ai' ? 'grid' : 'bars'} />{z.name}</button>)}</div></section>
+      <section className="wide" aria-label="Extra practice"><h2 className="outside">Extra practice</h2><div className="row three">{SECTIONS.map(z => <button key={z.id} className="btn tall" onClick={() => go('sections/' + z.id)}><Icon n={z.id === 'math' ? 'sigma' : z.id === 'ai' ? 'grid' : 'bars'} />{z.name}</button>)}</div></section>
       <dl className="facts">
         <div><dd>{exam}</dd><dt>{exam === 1 ? 'day' : 'days'} to Round 1</dt></div>
         <div><dd>{plan.mode === 'all' ? 'All' : plan.today < 1 ? '0' : plan.today}</dd><dt>{plan.mode === 'all' ? 'topics open' : 'plan day'}</dt></div>

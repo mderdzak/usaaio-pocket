@@ -9,10 +9,12 @@ async function serve(port) {
   const dir = path.join(root, 'node_modules/.e2e-' + port), { url, key } = supabase()
   if (process.env.E2E_SITE) return { site: process.env.E2E_SITE, url, key, stop: () => {} } // test a published site
   execSync(`npx vite build --outDir ${dir} --emptyOutDir`, { cwd: root, env: { ...process.env, VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key }, stdio: ['ignore', 'ignore', 'inherit'] })
-  const p = spawn('npx', ['vite', 'preview', '--outDir', dir, '--port', String(port), '--strictPort', '--host', '127.0.0.1'], { cwd: root, stdio: 'ignore', detached: true })
+  const p = spawn('npx', ['vite', 'preview', '--outDir', dir, '--port', String(port), '--strictPort', '--bypass-lock', '--host', '127.0.0.1'], { cwd: root, stdio: 'ignore', detached: true })
   const site = `http://127.0.0.1:${port}${BASE}`
   for (let i = 0; i < 60; i++) { try { if ((await fetch(site)).ok) break } catch { /* not up yet */ } await new Promise(r => setTimeout(r, 250)) }
-  return { site, dir, url, key, stop: () => { try { process.kill(-p.pid) } catch { /* gone */ } fs.rmSync(dir, { recursive: true, force: true }) } }
+  const stop = () => { try { process.kill(-p.pid) } catch { /* gone */ } fs.rmSync(dir, { recursive: true, force: true }) }
+  process.on('exit', stop) // also after a crash
+  return { site, dir, url, key, stop }
 }
 const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'en-US' }
 /** Things that are cut off or overlap: wider than the screen, or clipped math and text. */

@@ -13,7 +13,8 @@
     "icons": "node scripts/make-icons.cjs",
     "freeze": "FREEZE=1 vitest run --project unit daily",
     "shots": "node scripts/shots.cjs",
-    "layout": "node scripts/layout.cjs"
+    "layout": "node scripts/layout.cjs",
+    "desktop": "node scripts/desktop.cjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",

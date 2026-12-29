@@ -100,6 +100,7 @@ export function ExampleSheet({ q, onClose }: { q: Question; onClose: () => void 
 }
 
 export interface Given { ans: Answer; ok: boolean; mistake: Mistake | null; help: boolean; ms: number }
+const KEYS: Record<Question['t'], string> = { mc: 'A to D: pick.', tf: 'T or F: pick.', spot: 'Number keys: pick a line.', order: 'Number keys: pick steps, counted from the top.', num: 'Type the answer.' }
 /** One question on one screen, with hint, example, check, and what comes after. */
 export function QuestionScreen({ q, onAnswer, onGuess, onNext, nextLabel, fresh, note, before }: {
   q: Question; onAnswer: (g: Given) => void; onGuess: () => void; onNext: () => void; nextLabel: string
@@ -120,8 +121,28 @@ export function QuestionScreen({ q, onAnswer, onGuess, onNext, nextLabel, fresh,
     onAnswer({ ans: value!, ok: g.ok, mistake: g.mistake, help: help.current, ms: Math.min(300000, Math.round(c.ms + performance.now() - c.from)) })
   }
   useEffect(() => { if (done) fb.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }, [done])
-  const enter = useRef(() => {}); enter.current = () => (done ? onNext() : check())
-  useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === 'Enter' && !document.querySelector('dialog[open]') && (document.activeElement === document.body || !document.activeElement)) enter.current() }; window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f) }, [])
+  const showHint = () => { help.current = true; setHint(h => !h) }
+  const showExample = () => { if (!done) help.current = true; setEx(true) }
+  const guessed = () => { setGuess(true); onGuess() }
+  // Keyboard on a computer: A to D or 1 to 4 picks, T and F for true or false, Enter checks and moves on, H hint, E example, G guessed.
+  const key = useRef((_: KeyboardEvent) => {}); key.current = e => {
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return
+    const el = document.activeElement, k = e.key.toLowerCase()
+    if (k === 'enter') { // a focused button outside the answers keeps its own Enter
+      if (el && el !== document.body && !el.closest('.opts, .pad')) return
+      e.preventDefault(); return done ? onNext() : check()
+    }
+    if (k === 'h' && !done) return showHint()
+    if (k === 'e') return showExample()
+    if (k === 'g' && done && !guess) return guessed()
+    if (done || q.t === 'num') return
+    if (q.t === 'tf') { if (k === 't' || k === 'f') set(k === 't' ? 1 : 0); return }
+    const n = q.t === 'mc' ? 'abcd'.indexOf(k) : -1, i = n >= 0 ? n : /^[1-9]$/.test(k) ? Number(k) - 1 : -1
+    if (i < 0 || i >= (q.opts ?? q.lines ?? q.steps)!.length) return
+    if (q.t !== 'order') return set(i)
+    const seq = Array.isArray(value) ? value : []; set(seq.includes(i) ? seq.filter(z => z !== i) : [...seq, i])
+  }
+  useEffect(() => { const f = (e: KeyboardEvent) => key.current(e); window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f) }, [])
   const sub = subById.get(q.sub)
   return (
     <div className="qs">
@@ -139,12 +160,13 @@ export function QuestionScreen({ q, onAnswer, onGuess, onNext, nextLabel, fresh,
       </div>
       <div className="dock">
         {!done ? <>
-          <div className="row"><button className="btn quiet" aria-expanded={hint} onClick={() => { help.current = true; setHint(h => !h) }}>Hint</button><button className="btn quiet" onClick={() => { help.current = true; setEx(true) }}>Show an example</button></div>
+          <div className="row"><button className="btn quiet" aria-expanded={hint} onClick={showHint}>Hint</button><button className="btn quiet" onClick={showExample}>Show an example</button></div>
           <button className="btn primary" disabled={!ready(q, value)} onClick={check}>Check</button>
         </> : <>
-          <div className="row"><button className="btn quiet" aria-pressed={guess} disabled={guess} onClick={() => { setGuess(true); onGuess() }}>{guess ? 'Marked as a guess' : 'I guessed'}</button><button className="btn quiet" onClick={() => setEx(true)}>Show an example</button></div>
+          <div className="row"><button className="btn quiet" aria-pressed={guess} disabled={guess} onClick={guessed}>{guess ? 'Marked as a guess' : 'I guessed'}</button><button className="btn quiet" onClick={showExample}>Show an example</button></div>
           <button className="btn primary" onClick={onNext}>{nextLabel}</button>
         </>}
+        <p className="keys small muted">{done ? 'Enter: next. G: I guessed. E: example.' : `${KEYS[q.t]} Enter: check. H: hint. E: example.`}</p>
       </div>
       {ex && <ExampleSheet q={q} onClose={() => setEx(false)} />}
     </div>

@@ -60,7 +60,7 @@ function SignedIn({ store, me, signOut, firstTime }: { store: Store; me: Me; sig
   return (
     <Ctx.Provider value={a}>
       <main className="main" key={r}>{(r === '' || r === 'settings') && <><LoginAgain /><Update /><SaveWarning /></>}{screen}</main>
-      <nav className="tabs" aria-label="Main">{TABS.map(([to, name, icon, has]) => <button key={name} aria-current={has.includes(r) ? 'page' : undefined} onClick={() => go(to)}><Icon n={icon} /><span>{name}</span></button>)}</nav>
+      <nav className="tabs" aria-label="Main"><span className="brandname">USAAIO Pocket</span>{TABS.map(([to, name, icon, has]) => <button key={name} aria-current={has.includes(r) ? 'page' : undefined} onClick={() => go(to)}><Icon n={icon} /><span>{name}</span></button>)}</nav>
     </Ctx.Provider>
   )
 }

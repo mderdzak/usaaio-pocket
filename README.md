@@ -35,6 +35,8 @@ The link uses the repository's name. If you rename the repository, run **Publish
 
 **Android:** open the link in **Chrome**, tap the three dots, then **Add to Home screen**, then **Install**.
 
+**Computer:** the link works in any browser. In Chrome or Edge, press the install icon in the address bar to get it as an app. In Safari on a Mac, choose **File**, then **Add to Dock**. Questions can be answered with the keyboard.
+
 Open it once with internet and log in. After that it works offline.
 
 ## 4. Edit the topic schedule
@@ -60,8 +62,9 @@ Needs Node 22 or newer. To use another Supabase project while developing, copy `
 | `npm run test:supabase` | Accounts, privacy between accounts, syncing, recovery, deletion |
 | `npm run test:e2e` | Whole app in a phone sized browser, including offline and midnight |
 | `npm run layout` | Checks that every question fits on a 390 and 360 pixel wide phone |
-| `npm run shots` | Screenshots of every screen in light and dark, saved in `screenshots/` |
+| `npm run desktop` | Computer layout at three window sizes, and a session by keyboard |
+| `npm run shots` | Screenshots of every screen in light and dark, saved in `screenshots/phone/` |
 
-`test:supabase`, `test:e2e` and `shots` need a Supabase to test against. By default that is a local one: `npx supabase start` with Docker. To test your own project instead, set `SUPABASE_TEST_URL` and `SUPABASE_TEST_KEY` (the publishable key), and `E2E_SITE` to run the browser checks on the published app. The tests make accounts and delete them again. The browser commands also need Playwright (`npm install --no-save playwright && npx playwright install chromium`).
+`test:supabase`, `test:e2e`, `desktop` and `shots` need a Supabase to test against. By default that is a local one: `npx supabase start` with Docker. To test your own project instead, set `SUPABASE_TEST_URL` and `SUPABASE_TEST_KEY` (the publishable key), and `E2E_SITE` to run the browser checks on the published app. The tests make accounts and delete them again. The browser commands also need Playwright (`npm install --no-save playwright && npx playwright install chromium`).
 
 How it fits together: every answer is an event with its own id, saved on the phone first and sent to Supabase later. Merging two phones is just the union of their events, so nothing is lost or counted twice. Levels, streaks and reviews are always worked out from the events (`src/core/derive.ts`). `src/core/rng.ts` must never change, because it decides the numbers in every Daily Set.
