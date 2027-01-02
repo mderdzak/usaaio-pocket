@@ -1,5 +1,6 @@
 import { localDay } from '../core/dates'
 import type { Ev } from '../core/events'
+import type { FSession } from '../core/groups'
 import type { Session } from '../core/session'
 import type { Backend } from './backend'
 import { LocalDb } from './local'
@@ -12,6 +13,8 @@ const online = () => typeof navigator === 'undefined' || navigator.onLine !== fa
 export class Store {
   events = new Map<string, Ev>()
   session: Session | null = null
+  /** The open Formula Groups session. Kept apart, so it never touches an open practice session. */
+  formula: FSession | null = null
   state: SyncState = 'waiting'
   private unsynced = new Set<string>()
   private stuck = new Set<string>()
@@ -38,6 +41,7 @@ export class Store {
     await this.reload()
     this.cursor = (await this.local.get<number>('cursor')) ?? 0
     this.session = (await this.local.get<Session>('session')) ?? null
+    this.formula = (await this.local.get<FSession>('formula')) ?? null
     this.changed()
   }
   /** Reads events that another tab may have added. */
@@ -54,6 +58,7 @@ export class Store {
     return ev
   }
   setSession(s: Session | null) { this.session = s; void this.local.set('session', s ?? undefined); this.changed() }
+  setFormula(s: FSession | null) { this.formula = s; void this.local.set('formula', s ?? undefined); this.changed() }
   /** Syncs shortly after the last change, so a quick run of answers is sent together. */
   private soon() { clearTimeout(this.timer); this.timer = setTimeout(() => void this.sync(), 1500) }
 
@@ -102,7 +107,7 @@ export class Store {
   /** Clears all progress and keeps the settings. Other devices follow when they sync. */
   async reset(): Promise<void> {
     const at = Math.max(this.now(), ...[...this.events.values()].map(e => e.at))
-    this.setSession(null)
+    this.setSession(null); this.setFormula(null)
     const gone = [...this.events.values()].filter(e => e.kind !== 'settings' && e.kind !== 'reset').map(e => e.id)
     for (const id of gone) { this.events.delete(id); this.unsynced.delete(id) }
     await this.local.remove(gone)

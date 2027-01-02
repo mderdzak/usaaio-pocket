@@ -2,7 +2,7 @@
 const { chromium, root } = require('./lib-e2e.cjs')
 const look = page => page.evaluate(() => {
   const bad = [], W = document.documentElement.clientWidth
-  for (const e of document.querySelectorAll('.katex-html, .tex-block, .code, .opt .grow, .opt, .fb, .card, p, li')) {
+  for (const e of document.querySelectorAll('.katex-html, .tex-block, .code, .opt .grow, .opt, .fb, .card, .boxes, .box, .yesno > li, p, li')) {
     const id = e.closest('[data-id]')?.dataset.id, box = e.closest('.opt .grow, .fb, .card, .sheet-in, .hint, .page'), r = e.getBoundingClientRect(); if (!box) continue
     const lim = box.getBoundingClientRect().right
     if (e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).display !== 'inline') bad.push(`${id}: ${e.className || e.tagName} is ${e.scrollWidth} in ${e.clientWidth}: ${e.textContent.slice(0, 70)}`)

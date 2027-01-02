@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, useSyncExterna
 import { SUPABASE_KEY, SUPABASE_URL } from '../config/app'
 import { localDay, msToMidnight, type Day } from '../core/dates'
 import { derive, dueKeys, type Derived } from '../core/derive'
+import { formulaState, type FState } from '../core/groups'
 import { makePlan, type Plan } from '../core/plan'
 import { active, topicOf } from '../core/session'
 import { Backend, type KeyStore } from '../data/backend'
@@ -29,7 +30,7 @@ export function useToday(): Day {
   }, [])
   return day
 }
-export interface AppState { store: Store; username: string; today: Day; x: Derived; plan: Plan; due: number; signOut: () => Promise<void> }
+export interface AppState { store: Store; username: string; today: Day; x: Derived; plan: Plan; due: number; fg: FState; signOut: () => Promise<void> }
 export const Ctx = createContext<AppState>(null as unknown as AppState)
 export const useApp = () => useContext(Ctx)
 export function useAppState(store: Store, username: string, signOut: () => Promise<void>): AppState {
@@ -38,7 +39,8 @@ export function useAppState(store: Store, username: string, signOut: () => Promi
   const x = useMemo(() => derive(store.events.values(), today), [store, today, n, v])
   const plan = useMemo(() => makePlan(x.settings, today), [x, today])
   const due = useMemo(() => dueKeys(x, today, k => active(k) && plan.open(topicOf(k))).length, [x, today, plan])
-  return { store, username, today, x, plan, due, signOut }
+  const fg = useMemo(() => formulaState(x.formula, x.settings, today), [x, today])
+  return { store, username, today, x, plan, due, fg, signOut }
 }
 export const setting = (s: Store, k: string, v: unknown) => { s.add({ kind: 'settings', p: { k, v } }) }
 

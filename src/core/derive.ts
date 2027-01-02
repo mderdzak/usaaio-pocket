@@ -1,6 +1,6 @@
 import { LAUNCH_DATE } from '../config/app'
 import { addDays, type Day } from './dates'
-import { byTime, type AnswerEv, type AnswerP, type Ev, type SetSnapshot } from './events'
+import { byTime, type AnswerEv, type AnswerP, type Ev, type FormulaP, type SetSnapshot } from './events'
 import { combine, level, type LA, type Level } from './level'
 import { cards, type Card } from './srs'
 import { SECTIONS, SUBTOPICS } from './taxonomy'
@@ -20,6 +20,8 @@ export interface Derived {
   answers: AnswerEv[]; bySub: Map<string, AnswerEv[]>; cards: Map<string, Card>
   levels: Map<string, Level>; agg: Map<string, Agg>
   runs: Map<Day, { first?: Run; redos: Run[] }>
+  /** Formula Groups, oldest first. They stay out of levels, streak, stats and history. */
+  formula: { at: number; day: Day; p: FormulaP }[]
   sessions: SessionRow[]; streak: number; onTime: Set<Day>
 }
 const SIX_HOURS = 6 * 3600e3
@@ -36,7 +38,7 @@ export function derive(all: Iterable<Ev>, today: Day): Derived {
 
   const guessed = new Set<string>()
   for (const e of live) if (e.kind === 'mark') guessed.add(e.p.ref)
-  const runs = new Map<string, Run>(), practice: AnswerEv[] = [], daily: AnswerEv[] = [], sessions: SessionRow[] = []
+  const runs = new Map<string, Run>(), practice: AnswerEv[] = [], daily: AnswerEv[] = [], sessions: SessionRow[] = [], formula: Derived['formula'] = []
   for (const e of live) if (e.kind === 'set_start' && !runs.has(e.p.run)) runs.set(e.p.run, { run: e.p.run, date: e.p.set.date, redo: e.p.redo, start: { at: e.at, day: e.day }, set: e.p.set, answers: new Map() })
   for (const e of live) {
     if (e.kind === 'answer') {
@@ -45,7 +47,7 @@ export function derive(all: Iterable<Ev>, today: Day): Derived {
       const r = runs.get(a.p.sess)
       if (r && !r.answers.has(a.p.i)) { r.answers.set(a.p.i, a.p); daily.push(a) }
     } else if (e.kind === 'set_finish') { const r = runs.get(e.p.run); if (r && !r.finish) r.finish = { at: e.at, day: e.day, score: e.p.score, ms: e.p.ms } }
-    else if (e.kind === 'session') sessions.push({ at: e.at, day: e.day, ...e.p })
+    else if (e.kind === 'session') { const p = e.p; if (p.src === 'formula') formula.push({ at: e.at, day: e.day, p }); else sessions.push({ at: e.at, day: e.day, ...p }) }
   }
 
   // The attempt that counts: finished first. Without a finished one, started first.
@@ -81,7 +83,7 @@ export function derive(all: Iterable<Ev>, today: Day): Derived {
   while (onTime.has(d)) { streak++; d = addDays(d, -1) }
 
   sessions.sort((a, b) => b.at - a.at)
-  return { settings, answers, bySub, cards: cards(answers), levels, agg, runs: days, sessions, streak, onTime }
+  return { settings, answers, bySub, cards: cards(answers), levels, agg, runs: days, formula, sessions, streak, onTime }
 }
 export const toLA = (as: AnswerEv[]): LA[] => as.map(a => ({ ...a.p, day: a.day }))
 

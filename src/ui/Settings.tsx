@@ -58,7 +58,7 @@ export function Settings() {
       {dlg === 'plan' && <Sheet title="Study plan" onClose={close}><PlanPicker value={plan.mode} day1={plan.mode === 'own' ? plan.day1 : a.today} yes="Save" onPick={p => { setting(store, 'plan', p.plan); if (p.day1) setting(store, 'day1', p.day1); close() }} /></Sheet>}
       {dlg === 'topics' && <MoveTopics onClose={close} />}
       {dlg === 'logout' && <Confirm title="Answers not synced yet" text={`${plural(store.pending, 'change')} on this device ${store.pending === 1 ? 'has' : 'have'} not reached your account. If you log out now, ${store.pending === 1 ? 'it is' : 'they are'} lost.`} yes="Log out and lose them" no="Stay logged in" danger onYes={() => void a.signOut()} onNo={close} />}
-      {dlg === 'reset' && <Confirm title="Reset progress?" text="This clears your answers, levels, reviews, streak and Daily Set history on every device. Your account and settings stay. It cannot be undone." yes="Reset my progress" danger onNo={close} onYes={async () => { close(); await store.reset(); setSay('Progress cleared.') }} />}
+      {dlg === 'reset' && <Confirm title="Reset progress?" text="This clears your answers, levels, reviews, streak, Daily Set history and Formula Groups progress on every device. Your account and settings stay. It cannot be undone." yes="Reset my progress" danger onNo={close} onYes={async () => { close(); await store.reset(); setSay('Progress cleared.') }} />}
       {(dlg === 'password' || dlg === 'code' || dlg === 'delete') && <PasswordSheet kind={dlg} onClose={close} onCode={c => { close(); setCode(c) }} onSay={s => { close(); setSay(s) }} />}
     </Page>
   )

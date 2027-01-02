@@ -7,6 +7,7 @@ import { ChoosePlan, CodeScreen, NeedCode, Welcome } from './Auth'
 import { Icon } from './bits'
 import { Daily, History } from './Daily'
 import { Formulas } from './Formulas'
+import { GroupRun, Groups, useAssignment } from './Groups'
 import { Home } from './Home'
 import { Practice } from './Practice'
 import { Privacy } from './Privacy'
@@ -48,15 +49,16 @@ export function App() {
   if (!store) return <main className="page auth"><p className="muted loading" role="status">Loading your progress</p></main>
   return <SignedIn store={store} me={me} signOut={signOut} firstTime={firstTime} />
 }
-const TABS: [string, string, string, string[]][] = [['', 'Home', 'home', ['', 'history', 'daily']], ['sections', 'Sections', 'grid', ['sections']], ['skills', 'Skills', 'bars', ['skills']], ['formulas', 'Formulas', 'sigma', ['formulas']], ['stats', 'You', 'user', ['stats', 'settings', 'privacy']]]
+const TABS: [string, string, string, string[]][] = [['', 'Home', 'home', ['', 'history', 'daily', 'groups']], ['sections', 'Sections', 'grid', ['sections']], ['skills', 'Skills', 'bars', ['skills']], ['formulas', 'Formulas', 'sigma', ['formulas']], ['stats', 'You', 'user', ['stats', 'settings', 'privacy']]]
 
 function SignedIn({ store, me, signOut, firstTime }: { store: Store; me: Me; signOut: () => Promise<void>; firstTime: boolean }) {
   const a = useAppState(store, me.username, signOut), [r = '', p1, p2] = useRoute(), [skipped, setSkip] = useState(false)
   const theme = (a.x.settings.theme as string) ?? 'system'
   useEffect(() => { keys.setItem('aio.theme', theme); paint() }, [theme])
+  useAssignment(a)
   // Asked right after sign up, or on the first sync that shows no plan was picked.
   if (!a.x.settings.plan && !skipped && (firstTime || store.state === 'synced')) return <ChoosePlan onPick={p => { setting(store, 'plan', p.plan); if (p.day1) setting(store, 'day1', p.day1); setSkip(true) }} />
-  const screen = r === 'practice' ? <Practice /> : r === 'daily' ? <Daily date={p1 ?? a.today} view={p2} /> : r === 'history' ? <History /> : r === 'sections' ? <Sections id={p1} /> : r === 'skills' ? <Skills key={p1} id={p1} /> : r === 'formulas' ? <Formulas topic={p1} /> : r === 'stats' ? <Stats /> : r === 'settings' ? <Settings /> : r === 'privacy' ? <Privacy /> : <Home />
+  const screen = r === 'practice' ? <Practice /> : r === 'daily' ? <Daily date={p1 ?? a.today} view={p2} /> : r === 'history' ? <History /> : r === 'sections' ? <Sections id={p1} /> : r === 'skills' ? <Skills key={p1} id={p1} /> : r === 'formulas' ? <Formulas topic={p1} /> : r === 'groups' ? (p1 === 'go' ? <GroupRun /> : <Groups />) : r === 'stats' ? <Stats /> : r === 'settings' ? <Settings /> : r === 'privacy' ? <Privacy /> : <Home />
   return (
     <Ctx.Provider value={a}>
       <main className="main" key={r}>{(r === '' || r === 'settings') && <><LoginAgain /><Update /><SaveWarning /></>}{screen}</main>
