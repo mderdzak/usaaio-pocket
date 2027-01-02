@@ -16,7 +16,7 @@ export function Typed({ s }: { s: string }) {
   const neg = s.startsWith('-'), b = neg ? s.slice(1) : s, [n, d] = b.split('/')
   return <span className="typed">{neg && <span>−</span>}{b.includes('/') ? <span className="frac"><span>{n || '\u00a0'}</span><span>{d || '\u00a0'}</span></span> : b}</span>
 }
-function Keypad({ value, set }: { value: string; set: (s: string) => void }) {
+export function Keypad({ value, set, extra }: { value: string; set: (s: string) => void; extra?: ReactNode }) {
   const press = (k: string) => {
     if (k === 'del') return set(value.slice(0, -1))
     if (k === '-') return set(value.startsWith('-') ? value.slice(1) : '-' + value)
@@ -37,7 +37,7 @@ function Keypad({ value, set }: { value: string; set: (s: string) => void }) {
       {K('7')}{K('8')}{K('9')}{K('del', 'Delete', 'fn', <Icon n="del" />)}
       {K('4')}{K('5')}{K('6')}{K('-', 'Minus sign', 'fn', '−')}
       {K('1')}{K('2')}{K('3')}{K('/', 'Fraction bar', 'fn', <span className="fracicon"><i /><b /><i /></span>)}
-      {K('0', '0', 'wide')}{K('.', 'Decimal point')}<span />
+      {K('0', '0', 'wide')}{K('.', 'Decimal point')}{extra ?? <span />}
     </div>
   )
 }

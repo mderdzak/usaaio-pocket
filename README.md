@@ -50,6 +50,17 @@ The exam date and the first Daily Set date are in `src/config/app.ts`.
 
 Questions are in `src/content/`. After adding or changing any, run `npm run freeze` and `npm test`. To retire a question, add `off: true` to it. Do not delete it, because old Daily Sets still use it. Each finished set also keeps its own full copy, so saved history never changes.
 
+## 6. Formula Groups
+
+Recall a formula from memory first, then grade yourself, then use it on a problem with new numbers. Groups take turns as sessions are finished, missed concepts come back the next day, and a concept is mastered after 3 correct days in a row.
+
+- **Add or change a group:** edit `src/content/groups.ts`. Screens, rotation and links read everything from that file. Each concept names a generator from `src/content/group-problems.ts`. A new kind of problem needs a new generator there and a second method to check it in `tests/unit/groups-problems.test.ts`.
+- **Assignment links:** add `?group=3` to the app's address for a whole group, or `?group=2&concepts=1,3` for some of its concepts. Logged out people log in first. An assignment replaces the suggested group for that day. Values that do not exist are ignored.
+- **Copy for Claude:** the results screen copies a short text summary without any account details.
+- **iPhone:** links open in Safari, which has its own login. An assignment opened there also shows up in the home screen app after it syncs.
+
+Sessions are saved as events of the existing kind `session`, so the database did not change. They stay out of levels, streak, stats and history.
+
 ## For developers
 
 Needs Node 22 or newer. To use another Supabase project while developing, copy `.env.example` to `.env.local` and fill in its two public values.
@@ -66,5 +77,7 @@ Needs Node 22 or newer. To use another Supabase project while developing, copy `
 | `npm run shots` | Screenshots of every screen in light and dark, saved in `screenshots/phone/` |
 
 `test:supabase`, `test:e2e`, `desktop` and `shots` need a Supabase to test against. By default that is a local one: `npx supabase start` with Docker. To test your own project instead, set `SUPABASE_TEST_URL` and `SUPABASE_TEST_KEY` (the publishable key), and `E2E_SITE` to run the browser checks on the published app. The tests make accounts and delete them again. The browser commands also need Playwright (`npm install --no-save playwright && npx playwright install chromium`).
+
+**When a change is finished:** always make the pull request and merge it, once the checks pass. Merging into `main` publishes the app. `CLAUDE.md` holds the same rule for Claude.
 
 How it fits together: every answer is an event with its own id, saved on the phone first and sent to Supabase later. Merging two phones is just the union of their events, so nothing is lost or counted twice. Levels, streaks and reviews are always worked out from the events (`src/core/derive.ts`). `src/core/rng.ts` must never change, because it decides the numbers in every Daily Set.

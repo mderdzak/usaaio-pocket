@@ -16,13 +16,24 @@ export interface AnswerP {
   /** The topic was not unlocked yet for this person, so a miss does not lower the level. */
   fresh?: boolean
 }
+/** How well the formula came back from memory. */
+export type Recall = 'all' | 'part' | 'blank'
+/** One concept of a Formula Groups session, saved at the first try. Later tries are for learning and are not saved. */
+export interface ConceptF { t: 'concept'; i: number; c: string; recall: Recall; /** Right on the first try. */ ok: boolean; v: number; seed: string; sig: number; given: string[] }
+/** A finished Formula Groups session. `counts` is true when it covered a whole group, so the rotation moves on. */
+export interface EndF { t: 'end'; group: number; counts: boolean; assign?: string }
+/**
+ * Saved with the existing kind "session", so the database needs no change and "Reset progress" covers it.
+ * `sess` and `i` say which step of which session it is, so nothing can count twice.
+ */
+export interface FormulaP { src: 'formula'; sess: string; label: string; n: number; right: number; ms: number; f: ConceptF | EndF }
 export interface SetSnapshot { date: Day; version: number; main: Question[]; bonus: Question[] }
 export type Ev = { id: string; at: number; day: Day } & (
   | { kind: 'answer'; p: AnswerP }
   | { kind: 'mark'; p: { ref: string } }
   | { kind: 'set_start'; p: { run: string; redo: boolean; set: SetSnapshot } }
   | { kind: 'set_finish'; p: { run: string; date: Day; score: number; ms: number } }
-  | { kind: 'session'; p: { sess: string; src: 'mixed' | 'section'; label: string; n: number; right: number; ms: number } }
+  | { kind: 'session'; p: { sess: string; src: 'mixed' | 'section'; label: string; n: number; right: number; ms: number } | FormulaP }
   | { kind: 'settings'; p: { k: string; v: unknown } }
   | { kind: 'reset'; p: Record<string, never> }
 )

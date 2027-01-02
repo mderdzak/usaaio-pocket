@@ -6,6 +6,7 @@ import { dayRec } from '../core/derive'
 import { SECTIONS } from '../core/taxonomy'
 import { go, plural, setting, useApp } from './app-state'
 import { Chips, Icon } from './bits'
+import { FormulaCard } from './Groups'
 import { endOpen, startMixed } from './Practice'
 import { Status } from './Daily'
 import { SyncBadge } from './Settings'
@@ -42,6 +43,7 @@ export function Home() {
         {plan.opened.length ? <button className="btn primary big" onClick={() => startMixed(a, len)}>Start</button>
           : <p>Your first topic, {nextTopic!.name}, opens on Day {plan.dayOf(nextTopic!.id)} ({prettyDay(plan.dateOf(nextTopic!.id))}). Until then you can open any topic below.</p>}
       </section>
+      <FormulaCard />
       <section className="wide" aria-label="Extra practice"><h2 className="outside">Extra practice</h2><div className="row three">{SECTIONS.map(z => <button key={z.id} className="btn tall" onClick={() => go('sections/' + z.id)}><Icon n={z.id === 'math' ? 'sigma' : z.id === 'ai' ? 'grid' : 'bars'} />{z.name}</button>)}</div></section>
       <dl className="facts">
         <div><dd>{exam}</dd><dt>{exam === 1 ? 'day' : 'days'} to Round 1</dt></div>

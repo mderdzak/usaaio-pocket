@@ -7,6 +7,7 @@ import { Store } from '../../src/data/store'
 import { dbName } from '../../src/data/local'
 import { derive, dayRec } from '../../src/core/derive'
 import { buildSet } from '../../src/core/daily'
+import { formulaState } from '../../src/core/groups'
 import type { AnswerP } from '../../src/core/events'
 
 /**
@@ -146,6 +147,24 @@ describe('sync', () => {
     play(p.s, 'P', 0, 30, 9); play(q.s, 'Q', 5, 15, 6)
     online(true); await p.s.sync(); await q.s.sync(); await p.s.sync()
     for (const s of [p.s, q.s]) { const x = derive(s.events.values(), '2027-01-05'), r = dayRec(x, '2027-01-05', '2027-01-05'); expect(r.first!.run).toBe('Q'); expect(r.first!.finish!.score).toBe(6); expect(r.redos.length).toBe(1); expect(x.answers.length).toBe(10); expect(x.streak).toBe(1); expect(r.first!.set).toEqual(JSON.parse(JSON.stringify(set))) }
+    p.s.close(); q.s.close()
+  })
+  it('Formula Groups: done offline on two phones, synced twice, counted once, and closed to other people', async () => {
+    const acc = await account('fg'), p = await device('fg', '1'), q = await device('fg', '2')
+    online(false)
+    const play = (s: Store, sess: string, group: number, ids: string[], miss: string) => {
+      ids.forEach((c, i) => s.add({ kind: 'session', p: { src: 'formula', sess, label: c, n: 1, right: c === miss ? 0 : 1, ms: 1, f: { t: 'concept', i, c, recall: 'all', ok: c !== miss, v: 0, seed: 'x', sig: i, given: ['1'] } } }))
+      s.add({ kind: 'session', p: { src: 'formula', sess, label: `Formula Group ${group}`, n: 4, right: 3, ms: 4, f: { t: 'end', group, counts: true } } })
+    }
+    play(p.s, 'P', 3, ['variance', 'binomial', 'map', 'hoeffding'], 'map'); await new Promise(r => setTimeout(r, 10)); play(q.s, 'Q', 1, ['projection', 'directional', 'descent', 'lagrange'], '')
+    await p.s.sync(); expect(p.s.pending).toBe(5)
+    online(true); for (let i = 0; i < 2; i++) { await p.s.sync(); await q.s.sync() } await p.s.sync()
+    const rows = (await p.b.db.from('events').select('id,kind')).data!; expect(rows.length).toBe(10); expect(new Set(rows.map(r => r.kind))).toEqual(new Set(['session']))
+    const [x, y] = [p.s, q.s].map(s => { const d = derive(s.events.values(), '2030-01-01'); expect(d.sessions).toEqual([]); expect(d.answers).toEqual([]); return formulaState(d.formula, d.settings, '2030-01-01') })
+    expect(x).toEqual(y); expect(x.done!.group).toBe(1); expect(x.next).toMatchObject({ group: 2, extra: ['map'] })
+    expect((await B.b.db.from('events').select('id').eq('user_id', acc.me.id)).data).toEqual([])
+    expect((await raw('/rest/v1/events', { method: 'POST', body: JSON.stringify({ user_id: acc.me.id, id: crypto.randomUUID(), at: 1, day: '2027-01-01', kind: 'session', p: {} }) }, await token(B.b))).status).toBe(403)
+    await p.s.reset(); await q.s.sync(); for (const s of [p.s, q.s]) expect(derive(s.events.values(), '2030-01-01').formula).toEqual([])
     p.s.close(); q.s.close()
   })
   it('one bad event does not block the others, and more than one page syncs', async () => {

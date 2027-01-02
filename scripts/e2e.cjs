@@ -1,5 +1,5 @@
 // Real browser checks of the production build: accounts, offline practice, syncing, midnight, and two people on one phone. Run: npm run test:e2e
-const { chromium, serve, phone } = require('./lib-e2e.cjs'); const fs = require('fs')
+const { chromium, serve, phone, root } = require('./lib-e2e.cjs'); const fs = require('fs')
 const ok = (c, m) => { if (!c) throw new Error(m) }, PW = 'correct-horse-9', tag = Math.random().toString(36).slice(2, 8)
 const accounts = []
 ;(async () => {
@@ -28,7 +28,63 @@ const accounts = []
   const run = async (p, end) => { const seen = []; for (let i = 0; i < 40; i++) { seen.push(await text(p)); await answer(p); const last = /result|bonus/i.test(await nextBtn(p).innerText()); await nextBtn(p).click(); if (last) { await p.getByText(end).first().waitFor(); return seen } } throw new Error('session did not end') }
   const hash = (p, h) => p.evaluate(x => { location.hash = '#/' + x }, h)
 
+  // Formula Groups: the right answers come from the app's own generators, which tests/unit/groups-problems.test.ts checks separately.
+  const vite = await require('vite').createServer({ root, configFile: false, optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' }), { problemOf } = await vite.ssrLoadModule('/src/core/groups.ts')
+  const openF = p => p.evaluate(async () => { const n = (await indexedDB.databases()).find(d => d.name.startsWith('usaaio-')).name, w = r => new Promise((a, b) => { r.onsuccess = () => a(r.result); r.onerror = b }), d = await w(indexedDB.open(n)), v = await w(d.transaction('kv').objectStore('kv').get('formula')); d.close(); return v })
+  const fill = async (p, wrong) => {
+    const f = await openF(p), pr = problemOf(f.slots[f.i]), txt = x => { for (let d = 1; d < 400; d++) { const n = Math.round(x * d); if (Math.abs(n / d - x) < 1e-9) return d === 1 ? String(n) : `${n}/${d}` } }
+    for (let i = 0; i < pr.a.length; i++) {
+      if (pr.boxes.t === 'yesno') { await p.getByRole('radiogroup', { name: `Matrix ${i + 1}` }).getByRole('radio', { name: (pr.a[i] === 1) !== !!wrong ? 'Yes' : 'No' }).click(); continue }
+      await p.locator('.box').nth(i).click(); while (await p.locator('.box').nth(i).locator('.typed').count()) await p.getByRole('button', { name: 'Delete' }).click()
+      const t = txt(pr.a[i] + (wrong ? 1 : 0)); for (const c of t) await p.locator('.pad').getByRole('button', { name: { '-': 'Minus sign', '/': 'Fraction bar', '.': 'Decimal point' }[c] ?? c, exact: true }).click()
+    }
+    return pr
+  }
+  const concept = async (p, { recall = 'Got all of it', wrong = false } = {}) => {
+    await p.getByText('Say or picture the whole formula.').waitFor(); ok(!(await p.locator('.formula, .opt, .card').count()), 'something besides the name is shown before recalling'); await btn(p, 'Reveal').click()
+    await p.locator('.card.formula .tex-block').first().waitFor(); await p.getByText(/^Usual mistakes?$/).waitFor(); await btn(p, recall).click()
+    await p.locator('.prompt').waitFor(); ok(!(await p.locator('.card.formula').count()), 'the formula is visible during the problem')
+    const pr = await fill(p, wrong); await btn(p, 'Check').click()
+    if (wrong) { await p.getByText('What to do next:').waitFor(); ok(!(await btn(p, 'Full solution').count()), 'solution offered too early'); await fill(p, false); await btn(p, 'Try again').click(); await p.getByText('The first try counts').waitFor(); await btn(p, 'Full solution').click(); await p.locator('.fb .steps li').first().waitFor() }
+    await p.locator('.fb').waitFor(); await nextBtn(p).last().click(); return pr
+  }
+  const card = p => p.locator('.card.fg')
+
   const tests = {
+    'formula groups: first choice, a full session offline, second round, copy, next day, sync': async () => {
+      const { c, p } = await open(), n = 'fg_' + tag; await p.clock.install({ time: new Date(2027, 0, 14, 10) }); await signUp(p, n); await synced(p); await swReady(p)
+      ok(/Choose a group/.test(await card(p).innerText()), 'did not ask for the first group'); await btn(p, 'Choose a group').click(); await p.getByText('Which group do you want to start with?').waitFor(); await p.getByRole('button', { name: 'Group 3', exact: true }).click(); await p.getByText("Today's group: Group 3").waitFor()
+      await c.setOffline(true); await p.reload(); await hash(p, ''); ok(/Group 3[\s\S]*about 10 minutes/.test(await card(p).innerText()), 'home card'); await card(p).getByRole('button', { name: 'Start' }).click()
+      await concept(p); await concept(p, { recall: 'Missed part' })
+      // Closed in the middle of a problem: it goes on there, and the formula stays hidden.
+      await btn(p, 'Reveal').click(); await btn(p, 'Got all of it').click(); await fill(p, true); await btn(p, 'Check').click(); await p.getByText('What to do next:').waitFor(); await p.reload(); await p.getByText('What to do next:').waitFor(); await fill(p, false); await btn(p, 'Try again').click(); await p.getByText('The first try counts').waitFor(); await nextBtn(p).last().click()
+      await concept(p); await p.getByText('Session done').waitFor(); ok(/^2\s*of 4/.test(await p.locator('.hero').innerText()), 'score ' + await p.locator('.hero').innerText()); await p.getByText('Next: Group 1.').waitFor()
+      await btn(p, 'Copy for Claude').click(); await p.getByText('Copied').waitFor(); const t = await p.evaluate(() => navigator.clipboard.readText())
+      ok(/^USAAIO Formula Groups, Jan 14, 2027\nGroup 3\n/.test(t) && /Recall: Missed part/.test(t) && /Problem: missed\n {3}Question: .+\n {3}My answer: .+/.test(t) && /Next: Group 1$/.test(t) && !t.includes(n), 'copied text:\n' + t)
+      await btn(p, /^Redo the missed ones/).click(); await concept(p); await concept(p); await p.getByText('Session done').waitFor(); await btn(p, 'Done').click(); ok(/Group 3 is done for today/.test(await card(p).innerText()), 'not done'); ok((await rows(n)).every(e => e.kind !== 'session'), 'reached the server while offline')
+      await c.setOffline(false); await synced(p); await hash(p, 'settings'); await btn(p, 'Sync now').click().catch(() => {}); const got = (await rows(n)).filter(e => e.p.src === 'formula'); ok(got.length === 8, 'saved steps: ' + got.length); ok(got.filter(e => e.p.f.t === 'end' && e.p.f.counts).length === 1, 'group counted twice')
+      // The next day, on another phone: group 1 with both misses, and nothing else changed.
+      const two = await open(); await two.p.clock.install({ time: new Date(2027, 0, 15, 9) }); await logIn(two.p, n); await card(two.p).getByText("Today's group: Group 1").waitFor(); ok(/with 2 missed last time/.test(await card(two.p).innerText()), await card(two.p).innerText())
+      await hash(two.p, 'stats'); await two.p.getByText('Answer a few questions').waitFor(); ok(!(await two.p.getByText('Recent sessions').count()), 'shows up in the stats'); await c.close(); await two.c.close()
+    },
+    'formula groups: assignment links, logged out, offline, invalid, and a link during a session': async () => {
+      const { c, p } = await open(), n = 'fl_' + tag; await p.clock.install({ time: new Date(2027, 0, 14, 10) }); await signUp(p, n); await synced(p); await swReady(p)
+      const at = q => p.goto(s.site + q), slots = async () => { await p.getByText('Say or picture the whole formula.').waitFor(); return (await openF(p)).slots.map(x => x.c).join() }
+      await at('?group=3'); ok(await slots() === 'variance,binomial,map,hoeffding', 'group 3'); ok(!/group=/.test(p.url()), 'link still in the address: ' + p.url())
+      await c.setOffline(true); await at('?group=2&concepts=1,3'); ok(await slots() === 'matgrad,logistic', 'concepts 1 and 3 offline'); await concept(p)
+      // A session with a saved answer is open: the link shows both and throws nothing away.
+      await at('?group=1'); await p.getByText('Assigned for today: Group 1').waitFor(); await p.getByText('1 of 2 done').waitFor(); await btn(p, 'Continue').click(); await concept(p); await p.getByText('Session done').waitFor(); await btn(p, 'Done').click()
+      await card(p).getByText('Assigned for today: Group 1').waitFor(); await card(p).getByRole('button', { name: 'Start' }).click(); for (let i = 0; i < 4; i++) await concept(p); await p.getByText('Next: Group 2.').waitFor(); await btn(p, 'Done').click()
+      for (const q of ['?group=9', '?group=abc', '?group=2&concepts=7', '?concepts=1']) { await at(q); await p.getByRole('heading', { name: 'Formula Groups' }).waitFor(); await p.getByRole('heading', { name: 'Group 3' }).waitFor(); ok(!/group=|concepts=/.test(p.url()), q + ' stays in the address') }
+      await at('?group=2&concepts=4,9,x'); ok(await slots() === 'posdef', 'bad values left out'); await c.setOffline(false); await hash(p, ''); await synced(p); await c.close()
+      const o = await open(); await o.p.clock.install({ time: new Date(2027, 0, 20, 10) }); await o.p.goto(s.site + '?group=2&concepts=1,3'); await o.p.getByRole('tab', { name: 'Log in' }).click(); await o.p.getByLabel('Username').fill(n); await o.p.locator('[name=password]').fill(PW); await o.p.locator('form .btn.primary').click(); await o.p.getByText('Say or picture the whole formula.').waitFor(); ok((await openF(o.p)).slots.length === 2, 'assignment after logging in'); await o.c.close()
+    },
+    'formula groups: one concept by hand, a wrong second try, and an open practice session stays': async () => {
+      const { c, p } = await open(), n = 'fo_' + tag; await p.clock.install({ time: new Date(2027, 0, 14, 10) }); await signUp(p, n, /Unlock/); await btn(p, 'Start').click(); await answer(p); await btn(p, /Leave/).click(); await hash(p, 'groups')
+      ok(await p.locator('.mark-new').count() === 12, 'marks'); await btn(p, /^Practice MAP estimate/).click(); await btn(p, 'Reveal').click(); await btn(p, 'Blank').click(); await fill(p, true); await btn(p, 'Check').click(); await p.getByText('What to do next:').waitFor(); ok(await btn(p, 'Try again').isDisabled(), 'the same answer can be sent twice')
+      await p.locator('.pad').getByRole('button', { name: '9', exact: true }).click(); await btn(p, 'Try again').click(); await p.getByText('Still not right').waitFor(); ok(!(await p.locator('.fb .steps').count()), 'solution shown before asking'); await btn(p, 'Full solution').click(); await p.locator('.fb .steps').waitFor(); await btn(p, 'See results').click(); await btn(p, 'Done').click()
+      await p.getByText('Session in progress').waitFor(); await hash(p, 'groups'); ok(await p.locator('.mark-learning').count() === 1, 'not marked as learning'); ok(/Last practiced Jan 14/.test(await p.locator('main').innerText()), 'no date'); await p.getByText('Which group do you want to start with?').waitFor(); await c.close()
+    },
     'offline: a full session and Daily Set after a cold start, resume, then sync': async () => {
       let { c, p } = await open(); const n = 'off_' + tag; await p.clock.install({ time: new Date(2027, 0, 14, 10) }); await signUp(p, n); await synced(p); await swReady(p)
       await c.setOffline(true); await p.reload(); await p.getByText("Today's Daily Set").waitFor()
@@ -87,5 +143,5 @@ const accounts = []
   await Promise.all(Object.entries(tests).filter(([n]) => !only || n.startsWith(only)).map(async ([n, f]) => { const t = Date.now(); try { await f(); console.log('ok    ' + n + ` (${((Date.now() - t) / 1000).toFixed(1)} s)`) } catch (e) { fails.push(n); for (const [i, x] of b.contexts().entries()) for (const g of x.pages()) if (process.env.SHOT) await g.screenshot({ path: `${process.env.SHOT}-${i}.png` }).catch(() => {}); console.log('FAIL  ' + n + '\n      ' + String(e.message).split('\n').slice(0, 8).join('\n      ')) } }))
   // Remove the test accounts.
   for (const n of accounts) { const t = await REST(n); if (t) await fetch(s.url + '/functions/v1/account', { method: 'POST', headers: { apikey: s.key, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'delete', password: PW }) }) }
-  await b.close(); s.stop(); console.log(fails.length ? 'Problems: ' + [...new Set(fails)].join('; ') : 'All browser checks passed.'); process.exit(fails.length ? 1 : 0)
+  await vite.close(); await b.close(); s.stop(); console.log(fails.length ? 'Problems: ' + [...new Set(fails)].join('; ') : 'All browser checks passed.'); process.exit(fails.length ? 1 : 0)
 })().catch(e => { console.error(e); process.exit(1) })

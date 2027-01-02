@@ -3,6 +3,10 @@ import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import 'katex/dist/katex.min.css'
 import '../../src/ui/styles.css'
+import { GROUPS } from '../../src/content/groups'
+import { MAKERS, VARIANTS } from '../../src/content/group-problems'
+import { Rng } from '../../src/core/rng'
+import { AnswerBoxes, ConceptCard, YesNo } from '../../src/ui/Groups'
 import { EXAMPLES, ITEMS } from '../../src/content'
 import { FORMULAS } from '../../src/content/formulas'
 import { exampleFor } from '../../src/core/example'
@@ -23,6 +27,10 @@ Object.assign(window, {
   },
   extras() {
     flushSync(() => root.render(<>{Object.entries(EXAMPLES).map(([s, e]) => card('example ' + s, <div className="sheet-in"><p className="prompt"><Rich>{e.q}</Rich></p>{e.code && <Code>{e.code}</Code>}<ol className="steps">{e.steps.map((x, i) => <li key={i}><Rich>{x}</Rich></li>)}</ol></div>))}
-      {FORMULAS.map(f => card('formula ' + f.id, <article className="card formula"><h3>{f.name}</h3><Rich>{`$$${f.tex}$$`}</Rich><p><Rich>{f.vars}</Rich></p><p><Rich>{f.when}</Rich></p><p><Rich>{f.ex}</Rich></p></article>))}</>))
+      {FORMULAS.map(f => card('formula ' + f.id, <article className="card formula"><h3>{f.name}</h3><Rich>{`$$${f.tex}$$`}</Rich><p><Rich>{f.vars}</Rich></p><p><Rich>{f.when}</Rich></p><p><Rich>{f.ex}</Rich></p></article>))}
+      {GROUPS.flatMap(g => g.concepts).flatMap(c => [card('concept ' + c.id, <ConceptCard id={c.id} />), ...Array.from({ length: 24 }, (_, i) => {
+        const p = MAKERS[c.problem](new Rng('layout' + i), i % (VARIANTS[c.problem] ?? 1)), wide = p.a.map((_, k) => ['-13/20', '-12.75'][k % 2])
+        return card(`formula problem ${c.id} ${i}`, <><p className="prompt"><Rich>{p.q}</Rich></p>{p.boxes.t === 'yesno' ? <YesNo ms={p.boxes.ms} value={[]} set={() => {}} done={false} /> : <AnswerBoxes p={p} value={wide} at={0} pick={() => {}} done={false} />}<div className="fb bad"><p><Rich>{p.next(p.a.map(x => x + 1))}</Rich></p><ol className="steps">{p.sol.map((t, k) => <li key={k}><Rich>{t}</Rich></li>)}</ol></div></>)
+      })])}</>))
   },
 })
